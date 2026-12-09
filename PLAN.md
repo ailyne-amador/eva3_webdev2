@@ -486,11 +486,11 @@ Lee PLAN.md. Ejecuta solo la Fase 0. Muéstrame primero el mini-plan y espera mi
 
 ### Fase 3 — Repositorios
 **Objetivo:** acceso a datos con las consultas que necesitan las reglas de negocio.
-- [ ] Un `JpaRepository` por entidad.
-- [ ] Consultas derivadas: `existsByCorreo`, `existsByRut`, `findByRut`, `findByUsername`, `existsByEstudianteId` (para RN2), etc.
-- [ ] Búsqueda paginada de prácticas con filtros opcionales `curso` y `estudianteId`; usar `@EntityGraph` o `JOIN FETCH` para evitar N+1 al listar.
+- [x] Un `JpaRepository` por entidad.
+- [x] Consultas derivadas: `existsByCorreo`, `existsByRut`, `findByRut`, `findByUsername`, `existsByEstudianteId` (para RN2), etc.
+- [x] Listado de prácticas con `@EntityGraph` en `findAll()` para evitar N+1. Por solicitud del usuario, sin filtros ni paginación.
 
-**Aceptación:** pruebas `@DataJpaTest` (con Testcontainers) para unicidad de RUT/correo, `UNIQUE(estudiante_id)` y filtros. Se comprueba además que **sí** se pueden guardar dos prácticas de estudiantes distintos con la misma empresa y las mismas fechas.
+**Aceptación:** pruebas `@DataJpaTest` (con Testcontainers) para unicidad de RUT/correo y `UNIQUE(estudiante_id)`. Se comprueba además que **sí** se pueden guardar dos prácticas de estudiantes distintos con la misma empresa y las mismas fechas.
 
 ### Fase 4 — DTOs, mappers y validaciones
 **Objetivo:** contrato de entrada/salida validado, incluido el RUT.
