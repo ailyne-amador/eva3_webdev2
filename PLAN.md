@@ -475,10 +475,10 @@ Lee PLAN.md. Ejecuta solo la Fase 0. Muéstrame primero el mini-plan y espera mi
 
 ### Fase 2 — Modelo (entidades)
 **Objetivo:** entidades JPA alineadas con el esquema.
-- [ ] Enums `Rol` y `Curso`.
-- [ ] `BaseAuditEntity` (columnas de auditoría + `@Version`).
-- [ ] Entidades `Usuario`, `Estudiante`, `Profesor`, `Empresa` (todas con `rut`), `Practica` y embeddable `JefeDirecto`, con Lombok según la sección 3.10.
-- [ ] Relaciones `LAZY` y `optional = false` donde corresponda; `Practica.estudiante` como `@OneToOne`.
+- [x] Enums `Rol` y `Curso`.
+- [x] `BaseAuditEntity` (columnas de auditoría + `@Version`).
+- [x] Entidades `Usuario`, `Estudiante`, `Profesor`, `Empresa` (todas con `rut`), `Practica` y embeddable `JefeDirecto`, con Lombok según la sección 3.10.
+- [x] Relaciones `LAZY` y `optional = false` donde corresponda; `Practica.estudiante` como `@OneToOne`.
 
 **Aceptación:** la app arranca con `ddl-auto=validate` sin errores (las entidades coinciden con V1).
 
