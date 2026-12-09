@@ -1,13 +1,12 @@
-package com.ipss.eva3;
+package com.practicas.api;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class Eva3Application {
+public class PracticasApiApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(Eva3Application.class, args);
+		SpringApplication.run(PracticasApiApplication.class, args);
 	}
-
 }

@@ -447,13 +447,13 @@ Códigos: `POST` (crear/registrar) → 201 + header `Location`; `POST /api/auth/
 
 ### Fase 0 — Proyecto base
 **Objetivo:** esqueleto Maven que compila y arranca con Java 21 y Spring Boot 4.1.3.
-- [ ] Generar proyecto con Spring Initializr (Maven, Java 21, grupo `com.practicas`, artefacto `api`) y fijar el parent en `4.1.3`.
-- [ ] Dependencias iniciales (verificar nombres exactos en Initializr, ver sección 2): `webmvc`, `data-jpa`, `validation`, `security`, `oauth2-resource-server`, `flyway` + `flyway-database-postgresql`, driver PostgreSQL, Lombok. Envers y MapStruct **no** se eligen aquí: se agregan a mano en sus fases (ver 2.1).
-- [ ] Crear los paquetes de la sección 4.
-- [ ] Configuración en **`application.properties`** (no YAML) y `application-dev.properties` para el perfil `dev` (activarlo con `spring.profiles.active=dev`). Credenciales de BD y `JWT_SECRET` se leen con placeholders de entorno, por ejemplo `spring.datasource.password=${DB_PASSWORD}` y `app.jwt.secret=${JWT_SECRET}`.
-- [ ] Spring Boot **no lee `.env` por sí solo**: para ejecutar localmente, definir las variables en el entorno/IDE o usar `spring.config.import=optional:file:.env[.properties]` (verificar en la documentación de Boot 4). `docker compose` sí lee `.env` automáticamente.
-- [ ] `.gitignore` (incluye `.env`) y `.env.example`.
-- [ ] Repositorio git inicializado.
+- [x] Generar proyecto con Spring Initializr (Maven, Java 21, grupo `com.practicas`, artefacto `api`) y fijar el parent en `4.1.3`.
+- [x] Dependencias iniciales (verificar nombres exactos en Initializr, ver sección 2): `webmvc`, `data-jpa`, `validation`, `security`, `oauth2-resource-server`, `flyway` + `flyway-database-postgresql`, driver PostgreSQL, Lombok. Envers y MapStruct **no** se eligen aquí: se agregan a mano en sus fases (ver 2.1).
+- [x] Crear los paquetes de la sección 4.
+- [x] Configuración en **`application.properties`** (no YAML) y `application-dev.properties` para el perfil `dev` (activarlo con `spring.profiles.active=dev`). Credenciales de BD y `JWT_SECRET` se leen con placeholders de entorno, por ejemplo `spring.datasource.password=${DB_PASSWORD}` y `app.jwt.secret=${JWT_SECRET}`.
+- [x] Spring Boot **no lee `.env` por sí solo**: para ejecutar localmente, definir las variables en el entorno/IDE o usar `spring.config.import=optional:file:.env[.properties]` (verificar en la documentación de Boot 4). `docker compose` sí lee `.env` automáticamente.
+- [x] `.gitignore` (incluye `.env`) y `.env.example`.
+- [x] Repositorio git inicializado.
 
 **Aceptación:** `./mvnw clean verify` en verde.
 

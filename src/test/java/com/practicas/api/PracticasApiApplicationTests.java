@@ -1,13 +1,12 @@
-package com.ipss.eva3;
+package com.practicas.api;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class Eva3ApplicationTests {
+class PracticasApiApplicationTests {
 
 	@Test
 	void contextLoads() {
 	}
-
 }
