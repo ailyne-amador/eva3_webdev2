@@ -494,11 +494,11 @@ Lee PLAN.md. Ejecuta solo la Fase 0. Muéstrame primero el mini-plan y espera mi
 
 ### Fase 4 — DTOs, mappers y validaciones
 **Objetivo:** contrato de entrada/salida validado, incluido el RUT.
-- [ ] Records en `dto/request` y `dto/response` según las secciones 6.1 y 10.
-- [ ] `RutUtil` (normalizar, validar módulo 11, formatear) y `@RutValido` + validador (sección 6.3).
-- [ ] Anotación de clase `@RangoFechasValido` + validador.
-- [ ] Agregar MapStruct **a mano al `pom.xml`** (no está en Initializr) con versión explícita; en `maven-compiler-plugin` el orden de procesadores debe ser: `lombok`, `lombok-mapstruct-binding`, `mapstruct-processor`.
-- [ ] Mappers (`componentModel = "spring"`) que normalizan correo (minúsculas) y formatean el RUT.
+- [x] Records en `dto/request` y `dto/response` según las secciones 6.1 y 10.
+- [x] `RutUtil` (normalizar, validar módulo 11, formatear) y `@RutValido` + validador (sección 6.3).
+- [x] Anotación de clase `@RangoFechasValido` + validador.
+- [x] Agregar MapStruct **a mano al `pom.xml`** (no está en Initializr) con versión explícita; en `maven-compiler-plugin` el orden de procesadores debe ser: `lombok`, `lombok-mapstruct-binding`, `mapstruct-processor`.
+- [x] Mappers (`componentModel = "spring"`) que normalizan correo (minúsculas) y formatean el RUT.
 
 **Aceptación:** pruebas unitarias de `RutUtil` con la tabla de RUT de 6.3 (válidos con y sin símbolos, dv `K` en mayúscula y minúscula, dv incorrecto, letras en el cuerpo, largo incorrecto), del validador de fechas y de los mappers.
 
