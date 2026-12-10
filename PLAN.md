@@ -554,10 +554,10 @@ Lee PLAN.md. Ejecuta solo la Fase 0. Muéstrame primero el mini-plan y espera mi
 
 ### Fase 9 — Pruebas de integración
 **Objetivo:** confianza en el conjunto.
-- [ ] Pruebas `@SpringBootTest` con Testcontainers (PostgreSQL real; verificar imports de anotaciones de test de Boot 4).
-- [ ] Flujo completo por rol: registro público de estudiante → login → crea su práctica → profesor la edita → historial → profesor la elimina.
-- [ ] Concurrencia: dos `PUT` con la misma `version` → el segundo recibe 409.
-- [ ] Concurrencia: dos altas simultáneas de práctica para el mismo estudiante → una sola se guarda y la otra recibe 409.
+- [x] Pruebas `@SpringBootTest` con Testcontainers (PostgreSQL real; verificar imports de anotaciones de test de Boot 4).
+- [x] Flujo completo por rol: registro público de estudiante → login → crea su práctica → profesor la edita → historial → profesor la elimina.
+- [x] Concurrencia: dos `PUT` con la misma `version` → el segundo recibe 409.
+- [x] Concurrencia: dos altas simultáneas de práctica para el mismo estudiante → una sola se guarda y la otra recibe 409.
 - [ ] Reporte de cobertura básico (JaCoCo, opcional).
 
 **Aceptación:** `./mvnw clean verify` en verde con todas las pruebas.

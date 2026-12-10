@@ -13,7 +13,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,9 +46,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.security.access.prepost.PreAuthorize;
+import tools.jackson.databind.ObjectMapper;
 
 import com.practicas.api.dto.request.EstudianteRequest;
 import com.practicas.api.dto.request.LoginRequest;
+import com.practicas.api.dto.response.LoginResponse;
 import com.practicas.api.dto.request.ProfesorRequest;
 import com.practicas.api.dto.response.EstudianteResponse;
 import com.practicas.api.dto.response.ProfesorResponse;
@@ -75,6 +84,9 @@ class SecurityIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Autowired
     private UsuarioRepository usuarioRepository;
@@ -511,6 +523,116 @@ class SecurityIntegrationTest {
                 .andExpect(status().isNoContent());
     }
 
+    @Test
+    void flujoCompletoPorRolesConservaHistorialTrasEliminacion() throws Exception {
+        String correoEstudiante = "fase9.estudiante@correo.cl";
+        mockMvc.perform(post("/api/auth/registro/estudiante")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "rut": "6000000k",
+                                  "nombreCompleto": "Estudiante Fase 9",
+                                  "carrera": "Programación",
+                                  "curso": "CUARTO_B",
+                                  "correo": "fase9.estudiante@correo.cl",
+                                  "password": "ClaveSegura123"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.rut").value("6.000.000-K"));
+
+        ProfesorResponse supervisor = registrarProfesor("11.111.111-1", "supervisor-fase9@correo.cl");
+        String tokenEstudiante = tokenPorLogin(correoEstudiante, Rol.ESTUDIANTE);
+        String tokenProfesor = tokenPorLogin(supervisor.correo(), Rol.PROFESOR);
+        Long estudianteId = estudianteRepository.findByCorreo(correoEstudiante).orElseThrow().getId();
+
+        mockMvc.perform(post("/api/practicas")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenEstudiante)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(practicaJson(null, supervisor.id())))
+                .andExpect(status().isCreated());
+
+        Long practicaId = practicaRepository.findByEstudianteId(estudianteId).orElseThrow().getId();
+        Long version = practicaRepository.findById(practicaId).orElseThrow().getVersion();
+        mockMvc.perform(put("/api/practicas/" + practicaId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenProfesor)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(practicaUpdateJson(supervisor.id(), version)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(version + 1));
+
+        mockMvc.perform(get("/api/practicas/" + practicaId + "/historial")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenProfesor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].tipo").value("INSERT"))
+                .andExpect(jsonPath("$[1].tipo").value("UPDATE"));
+        mockMvc.perform(delete("/api/practicas/" + practicaId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenProfesor))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/practicas/" + practicaId + "/historial")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenProfesor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[2].tipo").value("DELETE"));
+    }
+
+    @Test
+    void dosActualizacionesConcurrentesConLaMismaVersionSoloPermitenUna() throws Exception {
+        ProfesorResponse supervisor = registrarProfesor("11.111.111-1", "supervisor-put@correo.cl");
+        String tokenEstudiante = token(CORREO);
+        String tokenProfesor = token(supervisor.correo());
+        Long estudianteId = estudianteRepository.findByCorreo(CORREO).orElseThrow().getId();
+
+        mockMvc.perform(post("/api/practicas")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenEstudiante)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(practicaJson(null, supervisor.id())))
+                .andExpect(status().isCreated());
+
+        Long practicaId = practicaRepository.findByEstudianteId(estudianteId).orElseThrow().getId();
+        Long version = practicaRepository.findById(practicaId).orElseThrow().getVersion();
+        String actualizacion = practicaUpdateJson(supervisor.id(), version);
+        List<Integer> estados = ejecutarSimultaneamente(
+                () -> mockMvc.perform(put("/api/practicas/" + practicaId)
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenProfesor)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(actualizacion))
+                        .andReturn().getResponse().getStatus(),
+                () -> mockMvc.perform(put("/api/practicas/" + practicaId)
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenProfesor)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(actualizacion))
+                        .andReturn().getResponse().getStatus());
+
+        assertEquals(List.of(200, 409), estados.stream().sorted().toList());
+        assertEquals(version + 1, practicaRepository.findById(practicaId).orElseThrow().getVersion());
+    }
+
+    @Test
+    void dosAltasConcurrentesParaUnEstudianteSoloGuardanUnaPractica() throws Exception {
+        ProfesorResponse supervisor = registrarProfesor("11.111.111-1", "supervisor-post@correo.cl");
+        String tokenEstudiante = token(CORREO);
+        Long estudianteId = estudianteRepository.findByCorreo(CORREO).orElseThrow().getId();
+
+        List<Integer> estados = ejecutarSimultaneamente(
+                () -> mockMvc.perform(post("/api/practicas")
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenEstudiante)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(practicaJson(null, supervisor.id(), "761234560")))
+                        .andReturn().getResponse().getStatus(),
+                () -> mockMvc.perform(post("/api/practicas")
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenEstudiante)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(practicaJson(null, supervisor.id(), "6000000k")))
+                        .andReturn().getResponse().getStatus());
+
+        assertEquals(List.of(201, 409), estados.stream().sorted().toList());
+        assertTrue(practicaRepository.findByEstudianteId(estudianteId).isPresent());
+        assertEquals(1L, practicaRepository.count());
+        assertEquals(1L, empresaRepository.count());
+    }
+
     private ProfesorResponse registrarProfesor(String rut, String correo) {
         return profesorService.registrar(new ProfesorRequest(
                 rut, "Profesor Demo", "+56911111111", correo, PASSWORD, null));
@@ -523,6 +645,46 @@ class SecurityIntegrationTest {
 
     private String token(String correo) {
         return authService.login(new LoginRequest(correo, PASSWORD)).token();
+    }
+
+    private String tokenPorLogin(String correo, Rol rol) throws Exception {
+        String respuesta = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"correo\":\"" + correo + "\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        LoginResponse login = objectMapper.readValue(respuesta, LoginResponse.class);
+        assertEquals(rol, login.rol());
+        return login.token();
+    }
+
+    private List<Integer> ejecutarSimultaneamente(Callable<Integer> primera, Callable<Integer> segunda)
+            throws Exception {
+        CountDownLatch listos = new CountDownLatch(2);
+        CountDownLatch inicio = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<Integer> primerResultado = executor.submit(() -> {
+                listos.countDown();
+                inicio.await();
+                return primera.call();
+            });
+            Future<Integer> segundoResultado = executor.submit(() -> {
+                listos.countDown();
+                inicio.await();
+                return segunda.call();
+            });
+            assertTrue(listos.await(10, TimeUnit.SECONDS));
+            inicio.countDown();
+            return List.of(
+                    primerResultado.get(30, TimeUnit.SECONDS),
+                    segundoResultado.get(30, TimeUnit.SECONDS));
+        } finally {
+            inicio.countDown();
+            executor.shutdownNow();
+        }
     }
 
     private static String registroProfesorJson(String codigoInvitacion) {
@@ -539,6 +701,10 @@ class SecurityIntegrationTest {
     }
 
     private static String practicaJson(Long estudianteId, Long profesorId) {
+        return practicaJson(estudianteId, profesorId, "761234560");
+    }
+
+    private static String practicaJson(Long estudianteId, Long profesorId, String rutEmpresa) {
         return """
                 {
                   "estudianteId": %s,
@@ -546,7 +712,7 @@ class SecurityIntegrationTest {
                   "fechaTermino": "2027-06-25",
                   "descripcionActividades": "Soporte técnico y mantención de equipos.",
                   "empresa": {
-                    "rut": "761234560",
+                    "rut": "%s",
                     "nombre": "Tecnologías del Sur SpA",
                     "direccion": "Av. Libertad 123, Concepción",
                     "telefono": "+56412345678",
@@ -555,7 +721,7 @@ class SecurityIntegrationTest {
                   "jefeDirecto": { "nombre": "María Pérez", "telefono": "+56987654321" },
                   "profesorSupervisorId": %s
                 }
-                """.formatted(estudianteId, profesorId);
+                """.formatted(estudianteId, rutEmpresa, profesorId);
     }
 
     private static String practicaUpdateJson(Long profesorId, Long version) {
