@@ -10,6 +10,7 @@ public class AuditorRevisionListener implements RevisionListener {
     @Override
     public void newRevision(Object revisionEntity) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        // Envers usa system como actor cuando la revisión no tiene JWT.
         String usuario = authentication instanceof JwtAuthenticationToken jwt && authentication.isAuthenticated()
                 ? jwt.getToken().getSubject()
                 : "system";

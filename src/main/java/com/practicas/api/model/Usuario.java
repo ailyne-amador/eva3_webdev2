@@ -34,6 +34,7 @@ public class Usuario {
     @Column(name = "username", nullable = false, unique = true, length = 120)
     private String username;
 
+    // El hash no debe copiarse a las revisiones de auditoría.
     @NotAudited
     @Column(name = "password_hash", nullable = false, length = 100)
     private String passwordHash;

@@ -39,6 +39,7 @@ public class ProfesorServiceImpl implements ProfesorService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    // Usuario y perfil se crean juntos para evitar registros huérfanos.
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ProfesorResponse registrar(ProfesorRequest request) {

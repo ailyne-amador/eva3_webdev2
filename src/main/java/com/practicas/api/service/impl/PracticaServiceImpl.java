@@ -59,6 +59,7 @@ public class PracticaServiceImpl implements PracticaService {
         this.usuarioActual = usuarioActual;
     }
 
+    // Empresa y práctica se guardan juntas; UNIQUE evita altas dobles.
     @Override
     @Transactional(rollbackFor = Exception.class)
     public PracticaResponse crear(PracticaRequest request) {

@@ -711,7 +711,7 @@
   "variable": [
     {"key": "baseUrl", "value": "http://localhost:8080", "type": "string"},
     {"key": "token", "value": "", "type": "string"},
-    {"key": "seedPassword", "value": "valor-dev", "type": "string"},
+    {"key": "seedPassword", "value": "", "type": "string"},
     {"key": "professorRegistrationCode", "value": "", "type": "string"}
   ]
 }

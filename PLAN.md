@@ -364,7 +364,7 @@ Como cualquier persona puede registrarse como PROFESOR, quien lo haga obtiene pe
 | PROFESOR | `profesor@practicas.local` | `11.111.111-1` | Profesor Demo, teléfono `+56911111111` |
 | ESTUDIANTE | `estudiante@practicas.local` | `12.345.678-5` | Estudiante Demo, carrera Programación, curso `CUARTO_A` |
 
-Contraseña de ambos: variable `SEED_PASSWORD` (valor por defecto **solo en `application-dev.properties`**, con la sintaxis `app.seed.password=${SEED_PASSWORD:valor-dev}`, documentado en el README). El seeder es idempotente (se puede ejecutar varias veces) y **no crea ninguna práctica**, para que el estudiante pueda probar el alta.
+Contraseña de ambos: variable `SEED_PASSWORD`, obligatoria al activar el perfil `dev`; sin valor predeterminado en el repositorio y documentada en el README. El seeder es idempotente (se puede ejecutar varias veces) y **no crea ninguna práctica**, para que el estudiante pueda probar el alta.
 
 ---
 
@@ -451,7 +451,7 @@ Códigos: `POST` (crear/registrar) → 201 + header `Location`; `POST /api/auth/
 - [x] Generar proyecto con Spring Initializr (Maven, Java 21, grupo `com.practicas`, artefacto `api`) y fijar el parent en `4.1.3`.
 - [x] Dependencias iniciales (verificar nombres exactos en Initializr, ver sección 2): `webmvc`, `data-jpa`, `validation`, `security`, `oauth2-resource-server`, `flyway` + `flyway-database-postgresql`, driver PostgreSQL, Lombok. Envers y MapStruct **no** se eligen aquí: se agregan a mano en sus fases (ver 2.1).
 - [x] Crear los paquetes de la sección 4.
-- [x] Configuración en **`application.properties`** (no YAML) y `application-dev.properties` para el perfil `dev` (activarlo con `spring.profiles.active=dev`). Credenciales de BD y `JWT_SECRET` se leen con placeholders de entorno, por ejemplo `spring.datasource.password=${DB_PASSWORD}` y `app.jwt.secret=${JWT_SECRET}`.
+- [x] Configuración en **`application.properties`** (no YAML) y `application-dev.properties` para el perfil `dev`, activado explícitamente en desarrollo con `SPRING_PROFILES_ACTIVE=dev` (no se activa por defecto). Credenciales de BD y `JWT_SECRET` se leen con placeholders de entorno, por ejemplo `spring.datasource.password=${DB_PASSWORD}` y `app.jwt.secret=${JWT_SECRET}`.
 - [x] Spring Boot **no lee `.env` por sí solo**: para ejecutar localmente, definir las variables en el entorno/IDE o usar `spring.config.import=optional:file:.env[.properties]` (verificar en la documentación de Boot 4). `docker compose` sí lee `.env` automáticamente.
 - [x] `.gitignore` (incluye `.env`) y `.env.example`.
 - [x] Repositorio git inicializado.
@@ -558,7 +558,7 @@ Lee PLAN.md. Ejecuta solo la Fase 0. Muéstrame primero el mini-plan y espera mi
 - [x] Flujo completo por rol: registro público de estudiante → login → crea su práctica → profesor la edita → historial → profesor la elimina.
 - [x] Concurrencia: dos `PUT` con la misma `version` → el segundo recibe 409.
 - [x] Concurrencia: dos altas simultáneas de práctica para el mismo estudiante → una sola se guarda y la otra recibe 409.
-- [ ] Reporte de cobertura básico (JaCoCo, opcional).
+- [x] Reporte de cobertura básico (JaCoCo, opcional).
 
 **Aceptación:** `./mvnw clean verify` en verde con todas las pruebas.
 

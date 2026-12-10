@@ -146,7 +146,9 @@ class SecurityIntegrationTest {
                 .andExpect(jsonPath("$.token").exists())
                 .andExpect(jsonPath("$.tipo").value("Bearer"))
                 .andExpect(jsonPath("$.expiraEnSegundos").value(3600))
-                .andExpect(jsonPath("$.rol").value("ESTUDIANTE"));
+                        .andExpect(jsonPath("$.rol").value("ESTUDIANTE"))
+                        .andExpect(jsonPath("$.password").doesNotExist())
+                        .andExpect(jsonPath("$.passwordHash").doesNotExist());
 
         String token = authService.login(new LoginRequest(CORREO, PASSWORD)).token();
         mockMvc.perform(get("/api/test/protegido")
@@ -244,7 +246,9 @@ class SecurityIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(header().exists(HttpHeaders.LOCATION))
                 .andExpect(jsonPath("$.rut").value("6.000.000-K"))
-                .andExpect(jsonPath("$.correo").value("camila.rojas@correo.cl"));
+                .andExpect(jsonPath("$.correo").value("camila.rojas@correo.cl"))
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
 
         assertTrue(estudianteRepository.findByRut("6.000.000-K").isPresent());
     }
@@ -271,7 +275,9 @@ class SecurityIntegrationTest {
                         .content(codigoCorrecto))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists(HttpHeaders.LOCATION))
-                .andExpect(jsonPath("$.rut").value("11.111.111-1"));
+                .andExpect(jsonPath("$.rut").value("11.111.111-1"))
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
     }
 
     @Test
@@ -566,7 +572,11 @@ class SecurityIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].tipo").value("INSERT"))
-                .andExpect(jsonPath("$[1].tipo").value("UPDATE"));
+                .andExpect(jsonPath("$[1].tipo").value("UPDATE"))
+                .andExpect(jsonPath("$[0].fecha").exists())
+                .andExpect(jsonPath("$[0].usuario").value(correoEstudiante))
+                .andExpect(jsonPath("$[1].fecha").exists())
+                .andExpect(jsonPath("$[1].usuario").value(supervisor.correo()));
         mockMvc.perform(delete("/api/practicas/" + practicaId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenProfesor))
                 .andExpect(status().isNoContent());
@@ -574,7 +584,9 @@ class SecurityIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenProfesor))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(3)))
-                .andExpect(jsonPath("$[2].tipo").value("DELETE"));
+                .andExpect(jsonPath("$[2].tipo").value("DELETE"))
+                .andExpect(jsonPath("$[2].fecha").exists())
+                .andExpect(jsonPath("$[2].usuario").value(supervisor.correo()));
     }
 
     @Test

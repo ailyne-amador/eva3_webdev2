@@ -30,6 +30,7 @@ public final class RutUtil {
             return false;
         }
 
+        // El dígito verificador usa módulo 11, de derecha a izquierda.
         int suma = 0;
         int factor = 2;
         for (int i = rut.length() - 2; i >= 0; i--) {

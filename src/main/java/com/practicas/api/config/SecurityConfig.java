@@ -43,6 +43,7 @@ public class SecurityConfig {
         return new ProviderManager(authenticationProvider);
     }
 
+    // El rol del JWT se convierte en autoridades ROLE_* para @PreAuthorize.
     @Bean
     JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();

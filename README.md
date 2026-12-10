@@ -33,7 +33,7 @@ API REST para registrar estudiantes, profesores y prácticas profesionales. No i
 | `DB_USER` | Usuario de PostgreSQL. |
 | `DB_PASSWORD` | Contraseña local de PostgreSQL. |
 | `JWT_SECRET` | Secreto local para firmar JWT; obligatorio y de al menos 32 caracteres. Reemplaza el valor de ejemplo. |
-| `SEED_PASSWORD` | Contraseña de los dos usuarios de desarrollo. Opcional; si se omite, `application-dev.properties` usa `valor-dev`. |
+| `SEED_PASSWORD` | Contraseña obligatoria de las cuentas semilla cuando se activa `dev`; defínela en `.env` (8–72 caracteres). No hay valor predeterminado en el repositorio. |
 | `PROFESSOR_REGISTRATION_CODE` | Código opcional para limitar el registro público de profesores. Si se configura, la colección Postman debe usar el mismo valor. |
 
 Puedes generar un secreto local con `openssl rand -hex 32` y copiar su salida a `JWT_SECRET`. No guardes el secreto real en el repositorio; `.env` está ignorado por Git. No uses las credenciales de desarrollo fuera de un entorno local.
@@ -47,20 +47,20 @@ Desde la raíz del repositorio:
 ```bash
 docker compose up -d
 docker compose ps
-./mvnw spring-boot:run
+SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run
 ```
 
-Espera a que el servicio `postgres` aparezca como `healthy` antes de iniciar la aplicación. Flyway aplica las migraciones al arrancar. El perfil `dev` está activo por defecto y crea, si aún no existen, estos usuarios; no crea prácticas:
+Espera a que el servicio `postgres` aparezca como `healthy` antes de iniciar la aplicación. Flyway aplica las migraciones al arrancar. El perfil `dev` no se activa por defecto; al activarlo explícitamente crea, si aún no existen, estos usuarios; no crea prácticas:
 
 | Rol | Correo | Contraseña |
 |---|---|---|
-| Profesor | `profesor@practicas.local` | `SEED_PASSWORD` o `valor-dev` |
-| Estudiante | `estudiante@practicas.local` | `SEED_PASSWORD` o `valor-dev` |
+| Profesor | `profesor@practicas.local` | `SEED_PASSWORD` definida en `.env` |
+| Estudiante | `estudiante@practicas.local` | `SEED_PASSWORD` definida en `.env` |
 
 En Windows PowerShell, usa el wrapper `.\mvnw.cmd` en lugar de `./mvnw`; por ejemplo:
 
 ```powershell
-.\mvnw.cmd spring-boot:run
+$env:SPRING_PROFILES_ACTIVE = "dev"; .\mvnw.cmd spring-boot:run
 ```
 
 La API queda disponible en `http://localhost:8080`.
@@ -85,12 +85,14 @@ En Windows PowerShell:
 .\mvnw.cmd clean verify
 ```
 
+El reporte HTML básico de cobertura se genera en `target/site/jacoco/index.html` al finalizar la verificación.
+
 ## Colección Postman
 
 Importa [`docs/postman/registro-practicas.postman_collection.json`](docs/postman/registro-practicas.postman_collection.json) en Postman. Antes de ejecutar la colección, revisa sus variables:
 
 - `baseUrl`: por defecto, `http://localhost:8080`.
-- `seedPassword`: debe coincidir con `SEED_PASSWORD`; si no definiste esa variable, usa `valor-dev`.
+- `seedPassword`: complétala con el mismo valor de `SEED_PASSWORD` usado para iniciar la API con perfil `dev`; la colección no guarda una contraseña predeterminada.
 - `professorRegistrationCode`: déjala vacía salvo que hayas configurado `PROFESSOR_REGISTRATION_CODE`; en ese caso, usa el mismo código.
 - `token`: la colección lo administra en los scripts de login; no es necesario pegarlo manualmente.
 

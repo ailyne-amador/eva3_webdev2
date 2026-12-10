@@ -17,6 +17,7 @@ public class AuditorAwareImpl implements AuditorAware<String> {
         if (authentication instanceof JwtAuthenticationToken jwtAuthentication && authentication.isAuthenticated()) {
             return Optional.of(jwtAuthentication.getToken().getSubject());
         }
+        // Registro público y seeder no tienen JWT; se atribuyen al sistema.
         return Optional.of("system");
     }
 }

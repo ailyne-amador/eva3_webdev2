@@ -72,6 +72,7 @@ class PracticeRollbackIntegrationTest {
         properties.add("spring.datasource.username", POSTGRES::getUsername);
         properties.add("spring.datasource.password", POSTGRES::getPassword);
         properties.add("app.jwt.secret", () -> TEST_JWT_SECRET);
+        properties.add("SEED_PASSWORD", () -> "test-seed-password");
     }
 
     @Test

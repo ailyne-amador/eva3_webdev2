@@ -50,6 +50,7 @@ public class EstudianteServiceImpl implements EstudianteService {
         this.usuarioActual = usuarioActual;
     }
 
+    // Usuario y perfil se crean juntos para evitar registros huérfanos.
     @Override
     @Transactional(rollbackFor = Exception.class)
     public EstudianteResponse registrar(EstudianteRequest request) {
