@@ -1,0 +1,717 @@
+{
+  "info": {
+    "name": "Registro de Prácticas Profesionales",
+    "description": "Flujo de prueba de los 18 escenarios del plan. Ejecutar la colección completa en orden; los scripts guardan tokens e IDs y generan datos únicos. El escenario de solape corre después de crear la primera práctica para reutilizar empresa y fechas.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "01. Login de usuarios semilla",
+      "item": [
+        {
+          "name": "01. Profesor del seeder inicia sesión",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"correo\":\"profesor@practicas.local\",\"password\":\"{{seedPassword}}\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "auth": {"type": "noauth"}
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = 10000000 + Math.floor(Math.random() * 89999990);",
+                  "const rut = (body) => {",
+                  "  let sum = 0;",
+                  "  let factor = 2;",
+                  "  for (let i = body.length - 1; i >= 0; i--) {",
+                  "    sum += Number(body[i]) * factor;",
+                  "    factor = factor === 7 ? 2 : factor + 1;",
+                  "  }",
+                  "  const dv = 11 - (sum % 11);",
+                  "  return body + (dv === 11 ? '0' : dv === 10 ? 'K' : String(dv));",
+                  "};",
+                  "const runId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;",
+                  "pm.collectionVariables.set('runId', runId);",
+                  "pm.collectionVariables.set('publicStudentRut', rut(String(base)));",
+                  "pm.collectionVariables.set('publicProfessorRut', rut(String(base + 1)));",
+                  "pm.collectionVariables.set('otherStudentRut', rut(String(base + 2)));",
+                  "pm.collectionVariables.set('otherProfessorRut', rut(String(base + 3)));",
+                  "pm.collectionVariables.set('duplicateEmailRut', rut(String(base + 4)));",
+                  "pm.collectionVariables.set('publicStudentEmail', `estudiante.${runId}@practicas.local`);",
+                  "pm.collectionVariables.set('publicProfessorEmail', `profesor.publico.${runId}@practicas.local`);",
+                  "pm.collectionVariables.set('otherStudentEmail', `estudiante.profesor.${runId}@practicas.local`);",
+                  "pm.collectionVariables.set('otherProfessorEmail', `profesor.profesor.${runId}@practicas.local`);",
+                  "pm.collectionVariables.set('duplicateRutEmail', `duplicado.rut.${runId}@practicas.local`);",
+                  "pm.collectionVariables.set('invalidDvEmail', `rut.dv.invalido.${runId}@practicas.local`);",
+                  "pm.collectionVariables.set('invalidFormatEmail', `rut.formato.invalido.${runId}@practicas.local`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Rol PROFESOR', function () { pm.expect(data.rol).to.eql('PROFESOR'); });",
+                  "  pm.collectionVariables.set('professorToken', data.token);",
+                  "  pm.collectionVariables.set('token', data.token);",
+                  "  const parts = data.token.split('.');",
+                  "  if (parts.length === 3 && parts[2].length > 0) {",
+                  "    parts[2] = (parts[2][0] === 'a' ? 'b' : 'a') + parts[2].slice(1);",
+                  "    pm.collectionVariables.set('tamperedToken', parts.join('.'));",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Estudiante del seeder inicia sesión",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"correo\":\"estudiante@practicas.local\",\"password\":\"{{seedPassword}}\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "auth": {"type": "noauth"}
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Rol ESTUDIANTE', function () { pm.expect(data.rol).to.eql('ESTUDIANTE'); });",
+                  "  pm.collectionVariables.set('studentSeedToken', data.token);",
+                  "  pm.collectionVariables.set('token', data.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02. Registros públicos y por profesor",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.collectionVariables.set('token', pm.collectionVariables.get('professorToken') || '');"]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "03. Registro público de estudiante con RUT sin símbolos",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rut\":\"{{publicStudentRut}}\",\"nombreCompleto\":\"Estudiante Público {{runId}}\",\"carrera\":\"Programación\",\"curso\":\"CUARTO_B\",\"correo\":\"{{publicStudentEmail}}\",\"password\":\"{{seedPassword}}\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/auth/registro/estudiante",
+            "auth": {"type": "noauth"}
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('RUT devuelto con puntos y guion', function () { pm.expect(data.rut).to.include('.'); pm.expect(data.rut).to.include('-'); });",
+                  "  pm.collectionVariables.set('publicStudentId', String(data.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. Registro público de profesor",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rut\":\"{{publicProfessorRut}}\",\"nombreCompleto\":\"Profesor Público {{runId}}\",\"telefono\":\"+56911111111\",\"correo\":\"{{publicProfessorEmail}}\",\"password\":\"{{seedPassword}}\",\"codigoInvitacion\":\"{{professorRegistrationCode}}\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/auth/registro/profesor",
+            "auth": {"type": "noauth"}
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('publicProfessorId', String(data.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Profesor registra a otro estudiante",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rut\":\"{{otherStudentRut}}\",\"nombreCompleto\":\"Estudiante Registrado {{runId}}\",\"carrera\":\"Programación\",\"curso\":\"CUARTO_A\",\"correo\":\"{{otherStudentEmail}}\",\"password\":\"{{seedPassword}}\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/estudiantes"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('otherStudentId', String(data.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Profesor registra a otro profesor",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rut\":\"{{otherProfessorRut}}\",\"nombreCompleto\":\"Profesor Registrado {{runId}}\",\"telefono\":\"+56922222222\",\"correo\":\"{{otherProfessorEmail}}\",\"password\":\"{{seedPassword}}\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/profesores"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('HTTP 201', function () { pm.response.to.have.status(201); });"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03. Login del estudiante recién registrado",
+      "item": [
+        {
+          "name": "Login del estudiante de prueba",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"correo\":\"{{publicStudentEmail}}\",\"password\":\"{{seedPassword}}\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "auth": {"type": "noauth"}
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Rol ESTUDIANTE', function () { pm.expect(data.rol).to.eql('ESTUDIANTE'); });",
+                  "  pm.collectionVariables.set('studentToken', data.token);",
+                  "  pm.collectionVariables.set('token', data.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04. Práctica del estudiante",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.collectionVariables.set('token', pm.collectionVariables.get('studentToken') || '');"]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "06. Estudiante crea su práctica (201)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fechaInicio\":\"2027-02-15\",\"fechaTermino\":\"2027-06-25\",\"descripcionActividades\":\"Soporte técnico a usuarios y mantención de equipos.\",\"empresa\":{\"rut\":\"761234560\",\"nombre\":\"Tecnologías del Sur SpA\",\"direccion\":\"Av. Libertad 123, Concepción\",\"telefono\":\"+56412345678\",\"correo\":\"contacto@tecsur.cl\"},\"jefeDirecto\":{\"nombre\":\"María Pérez\",\"telefono\":\"+56987654321\"},\"profesorSupervisorId\":{{publicProfessorId}}}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/practicas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('ownPracticeId', String(data.id));",
+                  "  pm.collectionVariables.set('practiceVersion', String(data.version));",
+                  "  pm.collectionVariables.set('practiceCompanyId', String(data.empresa.id));",
+                  "  pm.test('La práctica pertenece al estudiante autenticado', function () { pm.expect(String(data.estudiante.id)).to.eql(pm.collectionVariables.get('publicStudentId')); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05. Solape permitido para otro estudiante",
+      "description": "Se ejecuta después de la práctica del estudiante para reutilizar la misma empresa y las mismas fechas.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.collectionVariables.set('token', pm.collectionVariables.get('professorToken') || '');"]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "11. Profesor crea la práctica del otro estudiante (201)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estudianteId\":{{otherStudentId}},\"fechaInicio\":\"2027-02-15\",\"fechaTermino\":\"2027-06-25\",\"descripcionActividades\":\"Soporte técnico a usuarios y mantención de equipos.\",\"empresa\":{\"rut\":\"761234560\",\"nombre\":\"Tecnologías del Sur SpA\",\"direccion\":\"Av. Libertad 123, Concepción\",\"telefono\":\"+56412345678\",\"correo\":\"contacto@tecsur.cl\"},\"jefeDirecto\":{\"nombre\":\"María Pérez\",\"telefono\":\"+56987654321\"},\"profesorSupervisorId\":{{publicProfessorId}}}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/practicas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201; el solape está permitido', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('otherPracticeId', String(data.id));",
+                  "  pm.test('Misma empresa y fechas', function () { pm.expect(String(data.empresa.id)).to.eql(pm.collectionVariables.get('practiceCompanyId')); pm.expect(data.fechaInicio).to.eql('2027-02-15'); pm.expect(data.fechaTermino).to.eql('2027-06-25'); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06. Permisos y reglas del estudiante",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.collectionVariables.set('token', pm.collectionVariables.get('studentToken') || '');"]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "07. Segunda práctica del mismo estudiante (409)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fechaInicio\":\"2027-02-15\",\"fechaTermino\":\"2027-06-25\",\"descripcionActividades\":\"Otra práctica para validar el límite por estudiante.\",\"empresa\":{\"rut\":\"761234560\",\"nombre\":\"Tecnologías del Sur SpA\",\"direccion\":\"Av. Libertad 123, Concepción\",\"telefono\":\"+56412345678\",\"correo\":\"contacto@tecsur.cl\"},\"jefeDirecto\":{\"nombre\":\"María Pérez\",\"telefono\":\"+56987654321\"},\"profesorSupervisorId\":{{publicProfessorId}}}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/practicas"
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('HTTP 409', function () { pm.response.to.have.status(409); });"]}}]
+        },
+        {
+          "name": "08. Estudiante lista solo su práctica (200)",
+          "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/practicas"},
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Solo devuelve la práctica propia', function () { pm.expect(data).to.be.an('array').with.lengthOf(1); pm.expect(String(data[0].id)).to.eql(pm.collectionVariables.get('ownPracticeId')); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09. Estudiante consulta una práctica ajena (404)",
+          "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/practicas/{{otherPracticeId}}"},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('HTTP 404; no revela la práctica ajena', function () { pm.response.to.have.status(404); });"]}}]
+        },
+        {
+          "name": "10. Estudiante intenta actualizar una práctica (403)",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fechaInicio\":\"2027-02-15\",\"fechaTermino\":\"2027-06-25\",\"descripcionActividades\":\"Intento de actualización desde perfil estudiante.\",\"empresa\":{\"rut\":\"761234560\",\"nombre\":\"Tecnologías del Sur SpA\",\"direccion\":\"Av. Libertad 123, Concepción\",\"telefono\":\"+56412345678\",\"correo\":\"contacto@tecsur.cl\"},\"jefeDirecto\":{\"nombre\":\"María Pérez\",\"telefono\":\"+56987654321\"},\"profesorSupervisorId\":{{publicProfessorId}},\"version\":{{practiceVersion}}}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/practicas/{{ownPracticeId}}"
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('HTTP 403', function () { pm.response.to.have.status(403); });"]}}]
+        },
+        {
+          "name": "10. Estudiante intenta eliminar una práctica (403)",
+          "request": {"method": "DELETE", "header": [], "url": "{{baseUrl}}/api/practicas/{{ownPracticeId}}"},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('HTTP 403', function () { pm.response.to.have.status(403); });"]}}]
+        }
+      ]
+    },
+    {
+      "name": "07. Fecha inválida",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.collectionVariables.set('token', pm.collectionVariables.get('professorToken') || '');"]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "12. Término igual al inicio (400 con errores)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estudianteId\":{{otherStudentId}},\"fechaInicio\":\"2027-02-15\",\"fechaTermino\":\"2027-02-15\",\"descripcionActividades\":\"Prueba de rango de fechas inválido.\",\"empresa\":{\"rut\":\"761234560\",\"nombre\":\"Tecnologías del Sur SpA\",\"direccion\":\"Av. Libertad 123, Concepción\",\"telefono\":\"+56412345678\",\"correo\":\"contacto@tecsur.cl\"},\"jefeDirecto\":{\"nombre\":\"María Pérez\",\"telefono\":\"+56987654321\"},\"profesorSupervisorId\":{{publicProfessorId}}}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/practicas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "if (pm.response.code === 400) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('La respuesta incluye errores de validación', function () { pm.expect(Object.keys(data.errores || {}).length).to.be.above(0); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08. RUT inválido en registro público",
+      "item": [
+        {
+          "name": "13. Dígito verificador incorrecto (400)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rut\":\"123456789\",\"nombreCompleto\":\"RUT Inválido\",\"carrera\":\"Programación\",\"curso\":\"CUARTO_A\",\"correo\":\"{{invalidDvEmail}}\",\"password\":\"{{seedPassword}}\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/auth/registro/estudiante",
+            "auth": {"type": "noauth"}
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "if (pm.response.code === 400) { pm.test('El error corresponde al RUT', function () { pm.expect(pm.response.json().errores).to.have.property('rut'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13. Formato de RUT inválido (400)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rut\":\"ABC\",\"nombreCompleto\":\"RUT Inválido\",\"carrera\":\"Programación\",\"curso\":\"CUARTO_A\",\"correo\":\"{{invalidFormatEmail}}\",\"password\":\"{{seedPassword}}\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/auth/registro/estudiante",
+            "auth": {"type": "noauth"}
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "if (pm.response.code === 400) { pm.test('El error corresponde al RUT', function () { pm.expect(pm.response.json().errores).to.have.property('rut'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09. Duplicados",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.collectionVariables.set('token', pm.collectionVariables.get('professorToken') || '');"]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "14. Correo duplicado (409)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rut\":\"{{duplicateEmailRut}}\",\"nombreCompleto\":\"Correo Duplicado\",\"carrera\":\"Programación\",\"curso\":\"CUARTO_A\",\"correo\":\"{{otherStudentEmail}}\",\"password\":\"{{seedPassword}}\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/estudiantes"
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('HTTP 409', function () { pm.response.to.have.status(409); });"]}}]
+        },
+        {
+          "name": "14. RUT duplicado (409)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rut\":\"{{otherStudentRut}}\",\"nombreCompleto\":\"RUT Duplicado\",\"carrera\":\"Programación\",\"curso\":\"CUARTO_A\",\"correo\":\"{{duplicateRutEmail}}\",\"password\":\"{{seedPassword}}\"}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/estudiantes"
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('HTTP 409', function () { pm.response.to.have.status(409); });"]}}]
+        }
+      ]
+    },
+    {
+      "name": "10. Edición e historial de la práctica",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.collectionVariables.set('token', pm.collectionVariables.get('professorToken') || '');"]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "15. Profesor actualiza la práctica (200)",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fechaInicio\":\"2027-02-15\",\"fechaTermino\":\"2027-06-25\",\"descripcionActividades\":\"Soporte técnico y mantención de equipos actualizado.\",\"empresa\":{\"rut\":\"761234560\",\"nombre\":\"Tecnologías del Sur SpA\",\"direccion\":\"Av. Libertad 123, Concepción\",\"telefono\":\"+56412345678\",\"correo\":\"contacto@tecsur.cl\"},\"jefeDirecto\":{\"nombre\":\"María Pérez\",\"telefono\":\"+56987654321\"},\"profesorSupervisorId\":{{publicProfessorId}},\"version\":{{practiceVersion}}}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/practicas/{{ownPracticeId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const oldVersion = pm.collectionVariables.get('practiceVersion');",
+                  "  const data = pm.response.json();",
+                  "  pm.test('La versión incrementó', function () { pm.expect(data.version).to.be.above(Number(oldVersion)); });",
+                  "  pm.collectionVariables.set('stalePracticeVersion', String(oldVersion));",
+                  "  pm.collectionVariables.set('practiceVersion', String(data.version));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15. Actualizar con versión anterior (409)",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fechaInicio\":\"2027-02-15\",\"fechaTermino\":\"2027-06-25\",\"descripcionActividades\":\"Actualización con versión desactualizada.\",\"empresa\":{\"rut\":\"761234560\",\"nombre\":\"Tecnologías del Sur SpA\",\"direccion\":\"Av. Libertad 123, Concepción\",\"telefono\":\"+56412345678\",\"correo\":\"contacto@tecsur.cl\"},\"jefeDirecto\":{\"nombre\":\"María Pérez\",\"telefono\":\"+56987654321\"},\"profesorSupervisorId\":{{publicProfessorId}},\"version\":{{stalePracticeVersion}}}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/api/practicas/{{ownPracticeId}}"
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('HTTP 409', function () { pm.response.to.have.status(409); });"]}}]
+        },
+        {
+          "name": "16. Consultar historial antes de eliminar",
+          "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/practicas/{{ownPracticeId}}/historial"},
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Incluye INSERT y UPDATE', function () { pm.expect(data.map((revision) => revision.tipo)).to.eql(['INSERT', 'UPDATE']); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17. Profesor elimina la práctica (204)",
+          "request": {"method": "DELETE", "header": [], "url": "{{baseUrl}}/api/practicas/{{ownPracticeId}}"},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"]}}]
+        },
+        {
+          "name": "17. Consultar historial después de eliminar",
+          "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/practicas/{{ownPracticeId}}/historial"},
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Conserva INSERT, UPDATE y DELETE', function () { pm.expect(data.map((revision) => revision.tipo)).to.eql(['INSERT', 'UPDATE', 'DELETE']); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "11. Token ausente o alterado",
+      "item": [
+        {
+          "name": "18. Petición sin token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/practicas",
+            "auth": {"type": "noauth"}
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('HTTP 401', function () { pm.response.to.have.status(401); });"]}}]
+        },
+        {
+          "name": "18. Petición con token alterado (401)",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{tamperedToken}}"}],
+            "url": "{{baseUrl}}/api/practicas",
+            "auth": {"type": "noauth"}
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('HTTP 401', function () { pm.response.to.have.status(401); });"]}}]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8080", "type": "string"},
+    {"key": "token", "value": "", "type": "string"},
+    {"key": "seedPassword", "value": "valor-dev", "type": "string"},
+    {"key": "professorRegistrationCode", "value": "", "type": "string"}
+  ]
+}
