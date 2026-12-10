@@ -520,11 +520,11 @@ Lee PLAN.md. Ejecuta solo la Fase 0. Muéstrame primero el mini-plan y espera mi
 
 ### Fase 6 — Services (interfaz + impl), transacciones, reglas de negocio y seeder
 **Objetivo:** toda la lógica y la consistencia transaccional.
-- [ ] Interfaces `EstudianteService`, `ProfesorService`, `PracticaService` e implementaciones en `service/impl` (incluyen la creación de `Usuario` + perfil con BCrypt).
-- [ ] Implementar RN1–RN8 (sección 6.2) con excepciones de dominio.
-- [ ] Transacciones según la sección 9 (clase `readOnly`, métodos de escritura con `rollbackFor`).
-- [ ] `SeederConfig`: `CommandLineRunner` con `@Profile("dev")`, idempotente, según 7.6 (un profesor y un estudiante, creados vía services).
-- [ ] Pruebas unitarias con Mockito de cada regla; **prueba de rollback**: si falla la creación de la práctica, la empresa recién creada no debe quedar guardada.
+- [x] Interfaces `EstudianteService`, `ProfesorService`, `PracticaService` e implementaciones en `service/impl` (incluyen la creación de `Usuario` + perfil con BCrypt).
+- [x] Implementar RN1–RN8 (sección 6.2) con excepciones de dominio.
+- [x] Transacciones según la sección 9 (clase `readOnly`, métodos de escritura con `rollbackFor`).
+- [x] `SeederConfig`: `CommandLineRunner` con `@Profile("dev")`, idempotente, según 7.6 (un profesor y un estudiante, creados vía services).
+- [x] Pruebas unitarias con Mockito de cada regla; **prueba de rollback**: si falla la creación de la práctica, la empresa recién creada no debe quedar guardada.
 
 **Aceptación:** todas las reglas cubiertas por pruebas (en especial: segunda práctica del mismo estudiante → 409; dos estudiantes distintos con la misma empresa y las mismas fechas → permitido); ningún método de escritura sin `@Transactional`; al arrancar en `dev` existen el profesor y el estudiante demo.
 

@@ -42,6 +42,8 @@ import com.practicas.api.model.Empresa;
 import com.practicas.api.model.Rol;
 import com.practicas.api.model.Usuario;
 import com.practicas.api.repository.EmpresaRepository;
+import com.practicas.api.repository.EstudianteRepository;
+import com.practicas.api.repository.ProfesorRepository;
 import com.practicas.api.repository.UsuarioRepository;
 import com.practicas.api.service.AuthService;
 
@@ -69,6 +71,12 @@ class SecurityIntegrationTest {
     private UsuarioRepository usuarioRepository;
 
     @Autowired
+    private EstudianteRepository estudianteRepository;
+
+    @Autowired
+    private ProfesorRepository profesorRepository;
+
+    @Autowired
     private EmpresaRepository empresaRepository;
 
     @Autowired
@@ -92,6 +100,8 @@ class SecurityIntegrationTest {
     @BeforeEach
     void prepararUsuario() {
         SecurityContextHolder.clearContext();
+        estudianteRepository.deleteAll();
+        profesorRepository.deleteAll();
         usuarioRepository.deleteAll();
         usuarioRepository.saveAndFlush(Usuario.builder()
                 .username(CORREO)
