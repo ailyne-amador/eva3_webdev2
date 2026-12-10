@@ -15,6 +15,7 @@ import com.practicas.api.exception.ConflictoNegocioException;
 import com.practicas.api.exception.RecursoNoEncontradoException;
 import com.practicas.api.exception.SolicitudInvalidaException;
 import com.practicas.api.mapper.PracticaMapper;
+import com.practicas.api.mapper.EmpresaMapper;
 import com.practicas.api.model.Empresa;
 import com.practicas.api.model.Estudiante;
 import com.practicas.api.model.Practica;
@@ -36,6 +37,7 @@ public class PracticaServiceImpl implements PracticaService {
     private final ProfesorRepository profesorRepository;
     private final EmpresaRepository empresaRepository;
     private final PracticaMapper practicaMapper;
+    private final EmpresaMapper empresaMapper;
     private final UsuarioActual usuarioActual;
 
     public PracticaServiceImpl(
@@ -44,12 +46,14 @@ public class PracticaServiceImpl implements PracticaService {
             ProfesorRepository profesorRepository,
             EmpresaRepository empresaRepository,
             PracticaMapper practicaMapper,
+            EmpresaMapper empresaMapper,
             UsuarioActual usuarioActual) {
         this.practicaRepository = practicaRepository;
         this.estudianteRepository = estudianteRepository;
         this.profesorRepository = profesorRepository;
         this.empresaRepository = empresaRepository;
         this.practicaMapper = practicaMapper;
+        this.empresaMapper = empresaMapper;
         this.usuarioActual = usuarioActual;
     }
 
@@ -110,7 +114,7 @@ public class PracticaServiceImpl implements PracticaService {
 
             practicaMapper.actualizar(request, practica);
             practica.setProfesorSupervisor(supervisor);
-            practica.setEmpresa(resolverEmpresa(practica.getEmpresa(), true));
+            practica.setEmpresa(resolverEmpresa(empresaMapper.toEntity(request.empresa()), true));
             return practicaMapper.toResponse(practicaRepository.saveAndFlush(practica));
         } catch (DataIntegrityViolationException exception) {
             throw new ConflictoNegocioException("La práctica no se pudo actualizar por un conflicto de datos.", exception);

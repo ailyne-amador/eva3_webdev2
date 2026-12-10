@@ -32,7 +32,8 @@ public class SeederConfig {
                         "Profesor Demo",
                         "+56911111111",
                         "profesor@practicas.local",
-                        password));
+                        password,
+                        null));
             }
             if (!estudianteRepository.existsByCorreo("estudiante@practicas.local")) {
                 estudianteService.registrar(new EstudianteRequest(

@@ -72,6 +72,7 @@ class PracticaServiceImplTest {
                 profesorRepository,
                 empresaRepository,
                 new PracticaMapperImpl(new EstudianteMapperImpl(), new EmpresaMapperImpl(), new ProfesorMapperImpl()),
+                new EmpresaMapperImpl(),
                 usuarioActual);
     }
 

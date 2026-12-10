@@ -11,5 +11,6 @@ public record ProfesorRequest(
         @NotBlank @Size(min = 2, max = 150) String nombreCompleto,
         @NotBlank @Pattern(regexp = "^\\+?[0-9]{8,15}$") String telefono,
         @NotBlank @Email @Size(max = 120) String correo,
-        @NotBlank @Size(min = 8, max = 72) String password) {
+        @NotBlank @Size(min = 8, max = 72) String password,
+        String codigoInvitacion) {
 }

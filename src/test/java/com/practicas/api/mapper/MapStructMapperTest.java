@@ -1,7 +1,6 @@
 package com.practicas.api.mapper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import com.practicas.api.dto.request.EmpresaRequest;
@@ -32,7 +31,7 @@ class MapStructMapperTest {
                 "CAMILA@CORREO.CL", "ClaveSegura123");
         ProfesorRequest profesorRequest = new ProfesorRequest(
                 "111111111", "Profesor Demo", "+56911111111",
-                "PROFESOR@PRACTICAS.LOCAL", "ClaveSegura123");
+                "PROFESOR@PRACTICAS.LOCAL", "ClaveSegura123", null);
         EmpresaRequest empresaRequest = new EmpresaRequest(
                 "761234560", "Tecnologías del Sur SpA", "Av. Libertad 123, Concepción",
                 "+56412345678", "CONTACTO@TECSUR.CL");
@@ -80,7 +79,7 @@ class MapStructMapperTest {
         assertEquals(2L, practica.getVersion());
         assertSame(estudiante, practica.getEstudiante());
         assertSame(profesor, practica.getProfesorSupervisor());
-        assertNotSame(empresaAnterior, practica.getEmpresa());
+        assertSame(empresaAnterior, practica.getEmpresa());
         assertEquals("76.123.456-0", practica.getEmpresa().getRut());
     }
 }

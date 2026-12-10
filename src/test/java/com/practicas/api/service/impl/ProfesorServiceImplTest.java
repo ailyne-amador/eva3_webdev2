@@ -93,6 +93,6 @@ class ProfesorServiceImplTest {
     private static ProfesorRequest request() {
         return new ProfesorRequest(
                 "111111111", "Profesor Demo", "+56911111111",
-                "PROFESOR@CORREO.CL", "ClaveSegura123");
+                "PROFESOR@CORREO.CL", "ClaveSegura123", null);
     }
 }

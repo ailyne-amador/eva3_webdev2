@@ -22,12 +22,14 @@ public interface PracticaMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "estudiante", ignore = true)
     @Mapping(target = "profesorSupervisor", ignore = true)
+    @Mapping(target = "empresa", ignore = true)
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "createdBy", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "updatedBy", ignore = true)
     void actualizar(PracticaUpdateRequest request, @MappingTarget Practica practica);
+
 
     PracticaResponse toResponse(Practica practica);
 }

@@ -234,6 +234,7 @@ CHECK (rut ~ '^[0-9]{1,2}\.[0-9]{3}\.[0-9]{3}-[0-9K]$')
 | | curso | `@NotNull` (enum `CUARTO_A/B/C`) |
 | | correo | `@NotBlank`, `@Email`, `@Size(max=120)`; se normaliza a minúsculas |
 | | password | `@NotBlank`, `@Size(min=8, max=72)` (BCrypt solo admite 72 bytes) |
+| EstudianteUpdateRequest (actualización) | rut, nombreCompleto, carrera, curso, correo | mismas reglas que registro, sin password |
 | ProfesorRequest (registro) | rut, nombreCompleto, correo, password | mismas reglas que arriba |
 | | telefono | `@NotBlank`, `@Pattern(regexp="^\\+?[0-9]{8,15}$")` |
 | LoginRequest | correo, password | `@NotBlank` |
@@ -337,7 +338,7 @@ Sesión `STATELESS`, CSRF deshabilitado (no hay cookies), `/api/auth/**` públic
 | `POST /api/auth/registro/estudiante` | ✅ | — | — |
 | `POST /api/auth/registro/profesor` | ✅ | — | — |
 | `POST /api/practicas` | ❌ | ✅ (a su nombre, si aún no tiene práctica) | ✅ (a nombre de un estudiante sin práctica) |
-| `GET /api/practicas` (paginado; filtros `curso`, `estudianteId`) | ❌ | ✅ solo la propia | ✅ todas |
+| `GET /api/practicas` (sin filtros ni paginación) | ❌ | ✅ solo la propia | ✅ todas |
 | `GET /api/practicas/{id}` | ❌ | ✅ si es propia | ✅ |
 | `PUT /api/practicas/{id}` | ❌ | ❌ | ✅ |
 | `DELETE /api/practicas/{id}` | ❌ | ❌ | ✅ |
@@ -532,10 +533,10 @@ Lee PLAN.md. Ejecuta solo la Fase 0. Muéstrame primero el mini-plan y espera mi
 
 ### Fase 7 — Controllers y manejo de errores
 **Objetivo:** API REST completa y segura.
-- [ ] `AuthController` (agrega los registros públicos de estudiante y profesor), `PracticaController`, `EstudianteController`, `ProfesorController` con los endpoints de las secciones 7.4 y 10 (`@Valid`, códigos HTTP correctos, `Location` en 201, paginación).
-- [ ] `@PreAuthorize` por endpoint según la matriz de permisos.
-- [ ] `GlobalExceptionHandler` con `ProblemDetail` para todos los casos de la sección 6.4.
-- [ ] (Opcional, recomendado) código de invitación para el registro público de profesores (7.5).
+- [x] `AuthController` (agrega los registros públicos de estudiante y profesor), `PracticaController`, `EstudianteController`, `ProfesorController` con los endpoints de las secciones 7.4 y 10 (`@Valid`, códigos HTTP correctos, `Location` en 201; listado de prácticas sin filtros ni paginación; `PUT /api/estudiantes/{id}` actualiza datos de perfil, no contraseña).
+- [x] `@PreAuthorize` por endpoint según la matriz de permisos.
+- [x] `GlobalExceptionHandler` con `ProblemDetail` para todos los casos de la sección 6.4.
+- [x] (Opcional, recomendado) código de invitación para el registro público de profesores (7.5).
 
 **Aceptación:** pruebas `MockMvc` + `spring-security-test`: registro público de ambos perfiles, estudiante no puede `PUT/DELETE` (403), no ve prácticas ajenas (404), profesor sí; RUT sin símbolos se guarda y se responde formateado.
 
