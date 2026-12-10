@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.practicas.api.dto.request.PracticaRequest;
 import com.practicas.api.dto.request.PracticaUpdateRequest;
 import com.practicas.api.dto.response.PracticaResponse;
+import com.practicas.api.dto.response.PracticaRevisionResponse;
 import com.practicas.api.service.PracticaService;
 
 @RestController
@@ -47,6 +48,12 @@ public class PracticaController {
     @PreAuthorize("hasAnyRole('ESTUDIANTE', 'PROFESOR')")
     public PracticaResponse buscarPorId(@PathVariable Long id) {
         return practicaService.buscarPorId(id);
+    }
+
+    @GetMapping("/{id}/historial")
+    @PreAuthorize("hasRole('PROFESOR')")
+    public List<PracticaRevisionResponse> historial(@PathVariable Long id) {
+        return practicaService.historial(id);
     }
 
     @PutMapping("/{id}")

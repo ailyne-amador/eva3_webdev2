@@ -542,11 +542,11 @@ Lee PLAN.md. Ejecuta solo la Fase 0. Muéstrame primero el mini-plan y espera mi
 
 ### Fase 8 — Auditoría con Envers
 **Objetivo:** historial completo y consultable.
-- [ ] Agregar **a mano al `pom.xml`** `org.springframework.data:spring-data-envers` (no es un starter y no está en Initializr; sin `<version>`, la gestiona el BOM). `hibernate-envers` llega de forma transitiva. Verificar con `./mvnw dependency:tree` (ver 2.1) y agregar `@EnableEnversRepositories`.
-- [ ] `@Audited` en las entidades y `@NotAudited` en `passwordHash`.
-- [ ] Revisión personalizada (usuario del JWT + fecha).
-- [ ] `V2__auditoria_envers.sql` con el DDL **generado** (ver sección 8, "Cuidado clave").
-- [ ] Endpoint `GET /api/practicas/{id}/historial` (solo PROFESOR), también para prácticas ya eliminadas.
+- [x] Agregar **a mano al `pom.xml`** `org.springframework.data:spring-data-envers` (no es un starter y no está en Initializr; sin `<version>`, la gestiona el BOM). `hibernate-envers` llega de forma transitiva. Verificar con `./mvnw dependency:tree` (ver 2.1) y agregar `@EnableEnversRepositories`.
+- [x] `@Audited` en las entidades y `@NotAudited` en `passwordHash`.
+- [x] Revisión personalizada (usuario del JWT + fecha).
+- [x] `V2__auditoria_envers.sql` con el DDL **generado** (ver sección 8, "Cuidado clave").
+- [x] Endpoint `GET /api/practicas/{id}/historial` (solo PROFESOR), también para prácticas ya eliminadas.
 
 **Aceptación:** crear → editar → eliminar una práctica produce 3 revisiones (INSERT, UPDATE, DELETE) con el usuario correcto; el historial se puede consultar después del DELETE.
 

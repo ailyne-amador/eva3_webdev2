@@ -439,6 +439,13 @@ class SecurityIntegrationTest {
         Long practicaAjenaId = practicaRepository.findByEstudianteId(otroEstudiante.id()).orElseThrow().getId();
         Long version = practicaRepository.findById(practicaPropiaId).orElseThrow().getVersion();
 
+        mockMvc.perform(get("/api/practicas/" + Long.MAX_VALUE + "/historial")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenProfesor))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/practicas/" + practicaPropiaId + "/historial")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenEstudiante))
+                .andExpect(status().isForbidden());
+
         mockMvc.perform(get("/api/practicas")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenEstudiante))
                 .andExpect(status().isOk())
@@ -481,6 +488,24 @@ class SecurityIntegrationTest {
         mockMvc.perform(delete("/api/practicas/" + practicaPropiaId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenProfesor))
                 .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/practicas/" + practicaPropiaId + "/historial")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenProfesor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[0].revision").isNumber())
+                .andExpect(jsonPath("$[0].fecha").exists())
+                .andExpect(jsonPath("$[0].usuario").value(CORREO))
+                .andExpect(jsonPath("$[0].tipo").value("INSERT"))
+                .andExpect(jsonPath("$[0].datos.descripcionActividades")
+                        .value("Soporte técnico y mantención de equipos."))
+                .andExpect(jsonPath("$[1].usuario").value(supervisor.correo()))
+                .andExpect(jsonPath("$[1].tipo").value("UPDATE"))
+                .andExpect(jsonPath("$[2].usuario").value(supervisor.correo()))
+                .andExpect(jsonPath("$[2].tipo").value("DELETE"))
+                .andExpect(jsonPath("$[2].datos.id").value(practicaPropiaId))
+                .andExpect(jsonPath("$[2].datos.descripcionActividades")
+                        .value("Soporte técnico actualizado y mantención de equipos."));
         mockMvc.perform(delete("/api/estudiantes/" + estudianteId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenProfesor))
                 .andExpect(status().isNoContent());

@@ -7,9 +7,11 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.practicas.api.audit.RevisionAuditoria;
 import com.practicas.api.dto.request.PracticaRequest;
 import com.practicas.api.dto.request.PracticaUpdateRequest;
 import com.practicas.api.dto.response.PracticaResponse;
+import com.practicas.api.dto.response.PracticaRevisionResponse;
 import com.practicas.api.exception.AccesoDenegadoException;
 import com.practicas.api.exception.ConflictoNegocioException;
 import com.practicas.api.exception.RecursoNoEncontradoException;
@@ -98,6 +100,26 @@ public class PracticaServiceImpl implements PracticaService {
             throw new RecursoNoEncontradoException("Práctica no encontrada.");
         }
         return practicaMapper.toResponse(practica);
+    }
+
+    @Override
+    public List<PracticaRevisionResponse> historial(Long id) {
+        var revisiones = practicaRepository.findRevisions(id);
+        if (revisiones.isEmpty()) {
+            throw new RecursoNoEncontradoException("Historial de práctica no encontrado.");
+        }
+        return revisiones.stream()
+                .map(revision -> {
+                    var metadata = revision.getMetadata();
+                    RevisionAuditoria auditoria = metadata.getDelegate();
+                    return new PracticaRevisionResponse(
+                            metadata.getRevisionNumber().orElseThrow(),
+                            metadata.getRevisionInstant().orElseThrow(),
+                            auditoria.getUsuario(),
+                            metadata.getRevisionType(),
+                            practicaMapper.toResponse(revision.getEntity()));
+                })
+                .toList();
     }
 
     @Override

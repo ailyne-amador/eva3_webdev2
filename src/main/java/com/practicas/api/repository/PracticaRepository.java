@@ -5,10 +5,11 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.repository.history.RevisionRepository;
 
 import com.practicas.api.model.Practica;
 
-public interface PracticaRepository extends JpaRepository<Practica, Long> {
+public interface PracticaRepository extends JpaRepository<Practica, Long>, RevisionRepository<Practica, Long, Integer> {
 
     boolean existsByEstudianteId(Long estudianteId);
 
