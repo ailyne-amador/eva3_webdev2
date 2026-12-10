@@ -506,13 +506,13 @@ Lee PLAN.md. Ejecuta solo la Fase 0. Muéstrame primero el mini-plan y espera mi
 
 ### Fase 5 — Seguridad base con JWT
 **Objetivo:** login con JWT, roles y auditor actual.
-- [ ] Starters de seguridad y de test de seguridad.
-- [ ] `UserDetailsServiceImpl` sobre `usuarios`; `PasswordEncoder` BCrypt; `AuthenticationManager`.
-- [ ] `JwtConfig` (encoder/decoder HS256 con `app.jwt.secret`) y `JwtService` (genera el token con los claims de 7.2).
-- [ ] `SecurityConfig` según 7.3 (stateless, CSRF off, `/api/auth/**` público, resource server, conversor de roles, `@EnableMethodSecurity`) y respuestas 401/403 en formato `ProblemDetail`.
-- [ ] `AuthService` + `AuthController` con **solo el login** (`POST /api/auth/login`).
-- [ ] `UsuarioActual` (expone id de usuario, rol y correo del token).
-- [ ] `JpaAuditingConfig` + `AuditorAwareImpl` (Capa 1 de auditoría).
+- [x] Starters de seguridad y de test de seguridad.
+- [x] `UserDetailsServiceImpl` sobre `usuarios`; `PasswordEncoder` BCrypt; `AuthenticationManager`.
+- [x] `JwtConfig` (encoder/decoder HS256 con `app.jwt.secret`) y `JwtService` (genera el token con los claims de 7.2).
+- [x] `SecurityConfig` según 7.3 (stateless, CSRF off, `/api/auth/**` público, resource server, conversor de roles, `@EnableMethodSecurity`) y respuestas 401/403 en formato `ProblemDetail`.
+- [x] `AuthService` + `AuthController` con **solo el login** (`POST /api/auth/login`).
+- [x] `UsuarioActual` (expone id de usuario, rol y correo del token).
+- [x] `JpaAuditingConfig` + `AuditorAwareImpl` (Capa 1 de auditoría).
 
 **Aceptación:** login correcto → 200 con token; credenciales malas → 401 genérico; endpoint protegido responde 401 sin token, 401 con token alterado/expirado y 200 con token válido; `created_by/updated_by` se llenan.
 
